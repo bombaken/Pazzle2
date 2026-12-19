@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10151d">
+<title>LOGIC FLOW - 回路パズル</title>
+<style>
+:root{color-scheme:dark;--bg:#10151d;--panel:#192330;--line:#2c3b4d;--text:#eef4fa;--muted:#9aabba;--cyan:#65d9d0;--gold:#ffc66d;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#233347 0%,var(--bg) 55%);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+main{width:min(720px,100%);margin:auto;padding:22px 16px 34px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.brand{font-size:12px;letter-spacing:.22em;color:var(--cyan);font-weight:800}.sub{font-size:11px;color:var(--muted);letter-spacing:.12em;margin-top:4px}
+h1{font-size:25px;letter-spacing:.04em;margin:5px 0 0}.pill{border:1px solid var(--line);padding:8px 11px;border-radius:99px;color:var(--muted);font-size:12px}
+.panel{background:linear-gradient(145deg,#1c2937,#17212c);border:1px solid var(--line);border-radius:18px;padding:15px;box-shadow:0 14px 40px #0003}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.stat{background:#111a24;border:1px solid #263646;border-radius:12px;padding:9px;text-align:center}.stat small{display:block;color:var(--muted);font-size:10px;letter-spacing:.12em}.stat strong{display:block;font-size:19px;margin-top:3px;font-variant-numeric:tabular-nums}
+.instruction{color:#b7c5d2;font-size:13px;line-height:1.65;margin:0 0 14px}
+.board-wrap{position:relative;padding:12px;background:#0d151e;border:1px solid #26394a;border-radius:15px}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;touch-action:manipulation}
+.cell{aspect-ratio:1;border-radius:11px;background:linear-gradient(145deg,#202e3c,#17222e);border:1px solid #304253;position:relative;display:grid;place-items:center;min-width:0;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.cell:active{transform:scale(.96)}.cell.blocked{background:#121b25;border-color:#1e2b38;cursor:default}
+.cell svg{width:80%;height:80%;overflow:visible}.pipe{stroke:#71879a;stroke-width:8;stroke-linecap:round;fill:none}.hub{fill:#71879a}
+.cell.lit{background:linear-gradient(145deg,#173b42,#173039);border-color:#4bbdb4;box-shadow:inset 0 0 15px #50d5ca22}
+.cell.lit .pipe{stroke:var(--cyan);filter:drop-shadow(0 0 3px #4ee5d8)}.cell.lit .hub{fill:#a8fff4}
+.cell.endpoint{background:#203342;border-color:#63839b}.cell.endpoint .pipe{stroke:#d5e2ec}.endpoint-label{position:absolute;bottom:4px;font-size:9px;letter-spacing:.12em;color:#e7f2fb;font-weight:800}
+.cell.hint{outline:2px solid var(--gold);outline-offset:1px}
+.legend{display:flex;gap:15px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin:12px 2px 0}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--cyan)}
+.controls{display:flex;gap:8px;margin-top:14px}.btn{border:1px solid #3a5064;background:#243546;color:var(--text);padding:12px 13px;border-radius:12px;font-weight:700;font-size:13px;flex:1;cursor:pointer}.btn.primary{background:linear-gradient(135deg,#287e7b,#246b78);border-color:#3ba9a2}.btn:active{filter:brightness(1.2);transform:translateY(1px)}
+.levels{display:flex;gap:7px;margin-top:14px}.level{flex:1;background:#111a24;border:1px solid #2a3a49;color:var(--muted);border-radius:10px;padding:9px 4px;font-size:12px}.level.active{border-color:var(--cyan);color:var(--cyan);background:#173137}.level:disabled{opacity:.35}
+.message{min-height:25px;margin:12px 2px 0;color:var(--gold);font-size:13px;text-align:center}.message.success{color:#8df0c3;font-weight:700}
+.footer{color:#75899b;font-size:10px;text-align:center;margin-top:18px;line-height:1.6}
+.modal{position:fixed;inset:0;background:#050a10c9;display:none;place-items:center;padding:22px;z-index:5}.modal.show{display:grid}.dialog{width:min(390px,100%);background:#1b2936;border:1px solid #3a5869;border-radius:18px;padding:25px;text-align:center;box-shadow:0 20px 80px #0009}.dialog h2{margin:0 0 8px;color:#9df0d4}.dialog p{color:#c0cfdb;line-height:1.6;font-size:14px}.dialog .btn{width:100%;margin-top:8px}
+@media(min-width:600px){main{padding-top:34px}.board{gap:9px}.cell{border-radius:14px}.panel{padding:20px}}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="brand">MINDWORKS / PUZZLE LAB</div><h1>LOGIC FLOW</h1><div class="sub">ROTATE · CONNECT · ACTIVATE</div></div><div class="pill">脳を使う回路パズル</div></header>
+<section class="panel">
+<div class="stats"><div class="stat"><small>STAGE</small><strong id="stage">01 / 05</strong></div><div class="stat"><small>手数</small><strong id="moves">0</strong></div><div class="stat"><small>接続タイル</small><strong id="connected">0</strong></div></div>
+<p class="instruction">タイルをタップして90°ずつ回転。左の電源 <b style="color:#fff">IN</b> から右のゴール <b style="color:#fff">OUT</b> まで、回路をつなげよう。光っているタイルは電力が届いている証拠です。</p>
+<div class="board-wrap"><div class="board" id="board" aria-label="パズル盤面"></div></div>
+<div class="legend"><span><i class="dot"></i>通電中</span><span>タップ：時計回りに90°回転</span><span>暗いタイル：未接続</span></div>
+<div class="message" id="message" aria-live="polite">回路を完成させてください。</div>
+<div class="controls"><button class="btn" id="reset">↺ リセット</button><button class="btn" id="hint">ヒント</button><button class="btn primary" id="next" disabled>次のステージ →</button></div>
+<div class="levels" id="levels"></div>
+</section>
+<div class="footer">すべての操作はこの画面内で完結します。<br>タイルを回転させ、電源からゴールへの経路を見つけよう。</div>
+</main>
+<div class="modal" id="modal"><div class="dialog"><h2>回路接続完了！</h2><p id="result">見事に電源からゴールまで接続できました。</p><button class="btn primary" id="continue">次のステージへ</button></div></div>
+<script>
+const N=5, dirs=[1,2,4,8], names=['N','E','S','W'];
+const levels=[
+ {name:'導入',path:[[2,0],[2,1],[3,1],[3,2],[3,3],[2,3],[2,4]],scramble:[0,1,1,0,1,1,0]},
+ {name:'迂回',path:[[2,0],[2,1],[1,1],[1,2],[1,3],[2,3],[3,3],[3,4],[2,4]],scramble:[0,1,0,1,1,0,1,1,0]},
+ {name:'迷路',path:[[2,0],[2,1],[3,1],[3,2],[4,2],[4,3],[3,3],[2,3],[1,3],[1,4],[2,4]],scramble:[0,1,1,0,1,1,0,1,1,0,1]},
+ {name:'複雑',path:[[2,0],[2,1],[1,1],[1,2],[2,2],[3,2],[3,3],[4,3],[4,4],[3,4],[2,4]],scramble:[0,1,1,0,1,1,0,1,1,0,1]},
+ {name:'最終試験',path:[[2,0],[2,1],[3,1],[4,1],[4,2],[3,2],[2,2],[1,2],[1,3],[2,3],[3,3],[3,4],[2,4]],scramble:[0,1,1,0,1,1,0,1,1,0,1,1,0]}
+];
+let stage=0,tiles=[],moves=0,unlocked=0,hinted=null,won=false;
+const board=document.getElementById('board');
+function bit(a,b){return (a&b)!==0}
+function rotate(mask){return ((mask<<1)&15)|(mask>>3)}
+function maskFor(path,i){
+ const [r,c]=path[i];let m=0;
+ if(i>0){let [pr,pc]=path[i-1];if(pr===r-1)m|=1;if(pc===c+1)m|=2;if(pr===r+1)m|=4;if(pc===c-1)m|=8}
+ if(i<path.length-1){let [nr,nc]=path[i+1];if(nr===r-1)m|=1;if(nc===c+1)m|=2;if(nr===r+1)m|=4;if(nc===c-1)m|=8}
+ return m;
+}
+function makeTiles(){
+ const cfg=levels[stage],map=new Map();tiles=Array.from({length:25},(_,i)=>({mask:0,kind:'block',fixed:false,lit:false}));
+ cfg.path.forEach((p,i)=>{let idx=p[0]*5+p[1],m=maskFor(cfg.path,i),scr=cfg.scramble[i]||0;let rotated=m;for(let k=0;k<scr;k++)rotated=rotate(rotated);tiles[idx]={mask:rotated,solution:m,kind:'pipe',fixed:i===0||i===cfg.path.length-1,lit:false,pathIndex:i};map.set(idx,i)});
+ // Add inert-looking decoy pipes to make deduction less obvious.
+ const decoys=stage<2?[[0,0,5],[0,2,10],[1,4,5],[4,0,10],[4,4,5]]:[[0,0,10],[0,2,5],[0,4,10],[2,2,5],[4,0,5],[4,4,10]];
+ decoys.forEach(([r,c,m])=>{let idx=r*5+c;if(tiles[idx].kind==='block')tiles[idx]={mask:m,kind:'decoy',fixed:false,lit:false}});
+ moves=0;hinted=null;won=false;document.getElementById('next').disabled=true;document.getElementById('message').textContent='回路を完成させてください。';document.getElementById('message').className='message';render();
+}
+function svgFor(mask,lit){
+ let lines='';const cx=50,cy=50;
+ [[1,0,50,0],[2,50,0,100,50],[4,0,50,50,100],[8,50,0,0,50]].forEach(()=>{});
+ const paths=[`M50 50 L50 3`,`M50 50 L97 50`,`M50 50 L50 97`,`M50 50 L3 50`];
+ dirs.forEach((d,i)=>{if(bit(mask,d))lines+=`<path class="pipe" d="${paths[i]}"/>`});
+ if(mask)lines+='<circle class="hub" cx="50" cy="50" r="7"/>';
+ return `<svg viewBox="0 0 100 100" aria-hidden="true">${lines}</svg>`;
+}
+function render(){
+ board.innerHTML='';
+ tiles.forEach((t,i)=>{
+  const el=document.createElement('button');el.className='cell '+(t.kind==='block'?'blocked':'')+(t.lit?' lit':'')+((i===10||i===14)?' endpoint':'')+(hinted===i?' hint':'');
+  el.type='button';el.setAttribute('aria-label',`行${Math.floor(i/5)+1} 列${i%5+1} ${t.kind==='block'?'空きマス':'回転タイル'}`);
+  if(t.kind!=='block')el.innerHTML=svgFor(t.mask,t.lit);
+  if(i===10)el.innerHTML+=`<span class="endpoint-label">IN</span>`;
+  if(i===14)el.innerHTML+=`<span class="endpoint-label">OUT</span>`;
+  if(t.kind!=='block'&&!t.fixed)el.addEventListener('click',()=>turn(i));
+  board.appendChild(el);
+ });
+ document.getElementById('stage').textContent=String(stage+1).padStart(2,'0')+' / 05';
+ document.getElementById('moves').textContent=moves;
+ document.getElementById('connected').textContent=tiles.filter(t=>t.lit).length;
+ renderLevels();
+}
+function neighbors(i,mask){
+ const r=Math.floor(i/5),c=i%5,out=[];
+ if(bit(mask,1)&&r>0)out.push([i-5,4]);
+ if(bit(mask,2)&&c<4)out.push([i+1,8]);
+ if(bit(mask,4)&&r<4)out.push([i+5,1]);
+ if(bit(mask,8)&&c>0)out.push([i-1,2]);
+ return out;
+}
+function trace(){
+ tiles.forEach(t=>t.lit=false);
+ // IN is the left edge connector at row 2, pointing east.
+ let q=[10],seen=new Set([10]);tiles[10].lit=true;
+ while(q.length){let i=q.shift();for(const [j,opposite] of neighbors(i,tiles[i].mask)){if(seen.has(j)||tiles[j].kind==='block')continue;if(bit(tiles[j].mask,opposite)){seen.add(j);tiles[j].lit=true;q.push(j)}}}
+ return seen;
+}
+function turn(i){if(won||tiles[i].fixed||tiles[i].kind==='block')return;tiles[i].mask=rotate(tiles[i].mask);moves++;hinted=null;const seen=trace();render();if(seen.has(14)&&bit(tiles[14].mask,8)){win()}else document.getElementById('message').textContent='電力が届いているタイル：'+seen.size+' 個';}
+function win(){won=true;unlocked=Math.max(unlocked,stage+1);document.getElementById('next').disabled=stage===4;document.getElementById('message').textContent='接続成功！';document.getElementById('message').className='message success';document.getElementById('result').textContent=`ステージ ${stage+1} を ${moves} 手でクリア！${moves<=levels[stage].path.length?' 鮮やかな解答です。':'よく考え抜きました。'}`;document.getElementById('modal').classList.add('show');renderLevels()}
+function load(n){stage=n;document.getElementById('modal').classList.remove('show');makeTiles();trace();render()}
+function renderLevels(){const root=document.getElementById('levels');root.innerHTML='';levels.forEach((l,i)=>{let b=document.createElement('button');b.className='level'+(i===stage?' active':'');b.textContent='STAGE '+(i+1);b.disabled=i>unlocked;b.onclick=()=>load(i);root.appendChild(b)})}
+document.getElementById('reset').onclick=()=>{makeTiles();trace();render()};
+document.getElementById('hint').onclick=()=>{
+ if(won)return;const cfg=levels[stage];let candidates=[];
+ cfg.path.forEach((p,i)=>{if(i===0||i===cfg.path.length-1)return;let idx=p[0]*5+p[1];if(tiles[idx].mask!==tiles[idx].solution)candidates.push(idx)});
+ if(!candidates.length){document.getElementById('message').textContent='正しい向きのタイルはそろっています。接続を確認しよう。';return}
+ hinted=candidates[0];render();document.getElementById('message').textContent='金色の枠のタイルを回転させてみよう。';
+};
+document.getElementById('next').onclick=()=>{if(stage<4&&stage<unlocked)load(stage+1)};
+document.getElementById('continue').onclick=()=>{document.getElementById('modal').classList.remove('show');if(stage<4)load(stage+1)};
+load(0);
+</script>
+</body></html>
